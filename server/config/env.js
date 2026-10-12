@@ -18,9 +18,13 @@ if (adminEmails.length === 0) {
   console.warn('⚠️  ADMIN_EMAILS not set in client/.env — the /admin panel will reject every session.');
 }
 
-const allowedOrigins = process.env.CLIENT_ORIGIN
+// Browsers send the Origin header without a trailing slash, so normalize the
+// configured values (trim whitespace, drop trailing slashes) to match exactly.
+const allowedOrigins = (process.env.CLIENT_ORIGIN
   ? process.env.CLIENT_ORIGIN.split(',')
-  : ['http://localhost:5173', 'http://localhost:5000'];
+  : ['http://localhost:5173', 'http://localhost:5000'])
+  .map((origin) => origin.trim().replace(/\/+$/, ''))
+  .filter(Boolean);
 
 let sessionSecret = process.env.SESSION_SECRET;
 if (!sessionSecret) {

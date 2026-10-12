@@ -1,6 +1,12 @@
 import { getSessionToken } from '../shared/utils/session.js';
 
-const BASE_URL = '/api';
+// Base URL comes from VITE_API_BASE_URL (see client/.env). Falls back to the
+// deployed API so production keeps working even when the var is absent (Vite
+// inlines it at build time). A trailing slash is stripped so it never doubles
+// up with the leading '/' used by every request path.
+const BASE_URL = (
+  import.meta.env.VITE_API_BASE_URL || 'https://meroassets.onrender.com/api'
+).replace(/\/+$/, '');
 
 // Error thrown for any non-2xx response. Exposes `response.status` and
 // `response.data.error` so call sites stay simple and unchanged.
