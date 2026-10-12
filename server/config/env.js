@@ -22,7 +22,7 @@ if (adminEmails.length === 0) {
 // configured values (trim whitespace, drop trailing slashes) to match exactly.
 const allowedOrigins = (process.env.CLIENT_ORIGIN
   ? process.env.CLIENT_ORIGIN.split(',')
-  : ['http://localhost:5173', 'http://localhost:5000'])
+  : ['http://localhost:5173', 'http://localhost:5000','0.0.0.0'])
   .map((origin) => origin.trim().replace(/\/+$/, ''))
   .filter(Boolean);
 
