@@ -35,6 +35,7 @@ if (!sessionSecret) {
 
 module.exports = {
   port: Number(process.env.PORT) || 5000,
+  mongoDBName: process.env.MONGODB_NAME || 'MeroAssets',
   mongoUri: process.env.MONGODB_URI || 'mongodb://localhost:27017/meroAssets',
   sessionSecret,
   allowedOrigins,
