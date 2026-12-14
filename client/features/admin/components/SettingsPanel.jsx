@@ -32,12 +32,8 @@ export default function SettingsPanel({ settings }) {
         <SettingRow icon={ShieldCheck} label="Max Code Attempts">
           <span className="font-mono text-vault-text">{settings.maxOtpAttempts}</span> — wrong codes at or above this lock the code and demand a fresh one.
         </SettingRow>
-        <SettingRow icon={Server} label="SMTP">
-          {settings.smtpConfigured ? (
-            <span className="text-blue-500">Configured</span>
-          ) : (
-            <span>Not configured — codes are printed to the server console.</span>
-          )}
+        <SettingRow icon={Server} label="Verification email">
+          {settings.emailProvider || (settings.smtpConfigured ? 'SMTP' : 'No provider configured')}
         </SettingRow>
       </div>
 

@@ -1,3 +1,5 @@
+const { AppError } = require('../shared/errors');
+
 // eslint-disable-next-line no-unused-vars
 const errorHandler = (err, req, res, next) => {
   // Malformed ids/payloads are client errors, not server failures.
@@ -9,6 +11,9 @@ const errorHandler = (err, req, res, next) => {
   }
 
   const statusCode = err.statusCode || 500;
+  if (err instanceof AppError && statusCode === 503) {
+    return res.status(statusCode).json({ error: err.message });
+  }
 
   // Never leak internal error details for unexpected failures.
   if (statusCode >= 500) {

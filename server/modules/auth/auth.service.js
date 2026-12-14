@@ -20,7 +20,16 @@ const issueEmailCode = async (user) => {
   user.emailCodeAttempts = 0;
   await user.save();
 
-  await otpService.sendEmailCode(user.email, code);
+  try {
+    await otpService.sendEmailCode(user.email, code);
+  } catch (err) {
+    // A newer request may already have replaced this code while delivery was pending.
+    await User.updateOne(
+      { _id: user._id, emailCode: code, emailCodeExpiry: user.emailCodeExpiry },
+      { $unset: { emailCode: 1, emailCodeExpiry: 1 } },
+    );
+    throw err;
+  }
   return user;
 };
 

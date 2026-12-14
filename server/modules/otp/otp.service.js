@@ -1,6 +1,7 @@
 const crypto = require('crypto');
 const nodemailer = require('nodemailer');
 const config = require('../../config/env');
+const { AppError } = require('../../shared/errors');
 
 const generateEmailCode = () => crypto.randomInt(100000, 999999).toString();
 
@@ -13,6 +14,9 @@ const getTransporter = () => {
       host: smtp.host,
       port: smtp.port,
       secure: smtp.secure,
+      connectionTimeout: 10000,
+      greetingTimeout: 10000,
+      socketTimeout: 15000,
       auth: {
         user: smtp.user,
         pass: smtp.pass,
@@ -22,34 +26,48 @@ const getTransporter = () => {
   return transporter;
 };
 
-const isProduction = process.env.NODE_ENV === 'production';
+const sendWithResend = async (message) => {
+  if (!config.resend.from) throw new Error('RESEND_FROM is missing');
+  const response = await fetch('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${config.resend.apiKey}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ ...message, from: config.resend.from }),
+    signal: AbortSignal.timeout(10000),
+  });
+  if (!response.ok) {
+    await response.body?.cancel();
+    throw new Error(`Resend returned HTTP ${response.status}`);
+  }
+  const result = await response.json();
+  if (!result.id) throw new Error('Resend did not return a message ID');
+};
 
 const sendEmailCode = async (email, code) => {
-  const t = getTransporter();
-  if (t) {
-    try {
-      await t.sendMail({
-        from: config.smtp.from,
-        to: email,
-        subject: 'Your MeroAssets verification code',
-        text: `Your MeroAssets verification code is: ${code}\n\nThis code expires in 5 minutes.`,
-        html: `<p>Your MeroAssets verification code is:</p><h2 style="letter-spacing:4px;font-family:monospace">${code}</h2><p>This code expires in 5 minutes.</p>`,
-      });
-      console.log(`📧 Verification code sent to ${email}`);
-    } catch (err) {
-      console.error(`❎ Email send failed: ${err.message}`);
-      if (!isProduction) console.log(`Verification code ${code} for ${email}`);
-    }
-    return;
-  }
+  const message = {
+    to: [email],
+    subject: 'Your MeroAssets verification code',
+    text: `Your MeroAssets verification code is: ${code}\n\nThis code expires in 5 minutes.`,
+    html: `<p>Your MeroAssets verification code is:</p><h2 style="letter-spacing:4px;font-family:monospace">${code}</h2><p>This code expires in 5 minutes.</p>`,
+  };
 
-  // No SMTP configured — never write live codes to logs in production.
-  if (isProduction) {
-    console.error('❎ SMTP not configured; verification code was not delivered.');
-    return;
+  try {
+    if (config.resend.apiKey) return await sendWithResend(message);
+    const transport = getTransporter();
+    if (transport) {
+      await transport.sendMail({ ...message, from: config.smtp.from });
+      return;
+    }
+    if (process.env.NODE_ENV === 'production' || config.onRender) {
+      throw new Error('Email provider is missing');
+    }
+    console.log(`Verification code ${code} for ${email}`);
+  } catch (err) {
+    console.error('Verification email delivery failed:', err.code || err.message);
+    throw new AppError('Email delivery is unavailable. Request a new code from the sign-in page in a moment.', 503);
   }
-  console.log(`Verification code ${code} for ${email}`);
-  console.log('⚠️  SMTP not configured. Set SMTP_HOST, SMTP_USER, SMTP_PASS in .env for real email delivery.');
 };
 
 module.exports = { generateEmailCode, getTransporter, sendEmailCode };

@@ -39,6 +39,11 @@ module.exports = {
   mongoUri: process.env.MONGODB_URI || 'mongodb://localhost:27017/meroAssets',
   sessionSecret,
   allowedOrigins,
+  onRender: process.env.RENDER === 'true',
+  resend: {
+    apiKey: process.env.RESEND_API_KEY,
+    from: process.env.RESEND_FROM,
+  },
   adminEmails,
   isAdminEmail: (email) =>
     Boolean(email) && adminEmails.includes(String(email).trim().toLowerCase()),

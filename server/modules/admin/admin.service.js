@@ -156,6 +156,9 @@ const getSettings = () => ({
   maxOtpAttempts: MAX_OTP_ATTEMPTS,
   adminEmails: [...env.adminEmails],
   smtpConfigured: Boolean(env.smtp.host),
+  emailProvider: env.resend.apiKey
+    ? (env.resend.from ? 'Resend' : 'Resend (sender missing)')
+    : (env.smtp.host ? 'SMTP' : null),
 });
 
 const listAdmins = async () => {

@@ -30,7 +30,7 @@ A modern, multi-user password manager with **AES-256 encryption** (per-user keys
 | Backend  | Node.js, Express 4                  |
 | Database | MongoDB (via Mongoose)              |
 | Crypto   | AES-256 via CryptoJS (per-user keys)|
-| Auth     | Email codes via Nodemailer          |
+| Auth     | Email codes via Resend or SMTP      |
 
 ---
 
@@ -56,6 +56,10 @@ MONGODB_URI=mongodb://localhost:27017/meroAssets
 PORT=5000
 ```
 
+On Render, set `RESEND_API_KEY` and `RESEND_FROM` in the backend service's **Environment** settings. Use a sender on a domain you verified in Resend, such as `MeroAssets <login@your-domain.com>`. A configured API key selects HTTPS delivery. Render Free blocks the usual SMTP ports. [Resend setup](https://resend.com/docs/send-with-nodejs) · [Render email networking](https://render.com/articles/can-i-send-email-over-smtp-from-render)
+
+For SMTP deployments, set the `SMTP_*` variables in `server/.env.example` through your environment. Local development prints codes to the server console when no email provider is configured.
+
 ### 3. Start the App
 
 **Terminal 1 — Backend:**
@@ -75,7 +79,7 @@ Open **http://localhost:5173** in your browser.
 ## 🔒 How It Works
 
 1. Visit `http://localhost:5173` — you'll land on the **sign-in** page
-2. New here? Open **Create an account** (`/register`) and enter your **name, phone, address and email** (no password) — a **6-digit code** is sent (or printed to server console if SMTP is not configured)
+2. New here? Open **Create an account** (`/register`) and enter your **name, phone, address and email** to receive a **6-digit code**.
 3. Enter the **6-digit code** to verify your identity
 4. You're in! Your own private vault 🎉
 
