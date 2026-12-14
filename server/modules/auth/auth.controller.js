@@ -14,7 +14,7 @@ const status = async (req, res) => {
     const decoded = decodeSessionToken(token);
 
     const user = await authService.getUserByEmail(decoded.email);
-    if (!user) return res.json({ authenticated: false });
+    if (!user || user.disabled) return res.json({ authenticated: false });
 
     if (isSessionExpired(decoded)) {
       return res.json({ authenticated: false });

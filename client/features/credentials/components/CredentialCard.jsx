@@ -14,12 +14,17 @@ export default function CredentialCard({ credential, onEdit, onFavoriteToggle, o
   const cat = getCategoryStyle(credential.category);
 
   const copyToClipboard = async (text, label) => {
-    await navigator.clipboard.writeText(text);
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      toast.error('Could not copy to clipboard');
+      return;
+    }
     setCopying(label);
     toast.success(`${label} copied!`);
     setTimeout(() => setCopying(''), 1500);
     // Clear clipboard after 30s
-    setTimeout(() => navigator.clipboard.writeText(''), 30000);
+    setTimeout(() => { navigator.clipboard.writeText('').catch(() => {}); }, 30000);
   };
 
   const handleReveal = () => {

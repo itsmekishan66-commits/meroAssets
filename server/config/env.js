@@ -15,7 +15,7 @@ const adminEmails = (process.env.ADMIN_EMAILS || '')
   .filter(Boolean);
 
 if (adminEmails.length === 0) {
-  console.warn('⚠️  ADMIN_EMAILS not set in client/.env — the /admin panel will reject every session.');
+  console.warn('⚠️  ADMIN_EMAILS not set — the /admin panel will reject every session. Set it in the server environment (or client/.env locally).');
 }
 
 // Browsers send the Origin header without a trailing slash, so normalize the

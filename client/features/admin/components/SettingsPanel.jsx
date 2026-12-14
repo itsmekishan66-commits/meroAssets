@@ -44,9 +44,10 @@ export default function SettingsPanel({ settings }) {
         </h3>
         <p className="text-xs text-vault-muted leading-relaxed">
           These values are read-only from the admin panel. Session/OTP constants are code in{' '}
-          <code className="font-mono">server/shared/constants</code>, and admin access comes from{' '}
-          <code className="font-mono">ADMIN_EMAILS</code> in <code className="font-mono">client/.env</code>.
-          Edit those files and restart the server to change them.
+          <code className="font-mono">server/shared/constants</code>, and admin access comes from the{' '}
+          <code className="font-mono">ADMIN_EMAILS</code> environment variable (
+          <code className="font-mono">client/.env</code> locally).
+          Change those values and restart the server.
         </p>
       </div>
     </div>

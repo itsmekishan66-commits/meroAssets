@@ -21,18 +21,33 @@ export default function OTPModal({ isOpen, onClose, onSuccess, userEmail }) {
   });
 
   useEffect(() => {
-    if (isOpen) {
-      setEmail(userEmail || '');
-      reset();
-      setError('');
-      if (userEmail) {
+    if (!isOpen) return undefined;
+
+    let active = true;
+    setEmail(userEmail || '');
+    reset();
+    setError('');
+    setStep('email');
+
+    if (!userEmail) return () => { active = false; };
+
+    setLoading(true);
+    authAPI.start(userEmail)
+      .then(() => {
+        if (!active) return;
         setStep('code');
-        authAPI.start(userEmail).then(() => toast.success('Code sent to your email')).catch(() => {});
+        toast.success('Code sent to your email');
         setTimeout(() => focus(0), 200);
-      } else {
-        setStep('email');
-      }
-    }
+      })
+      .catch((err) => {
+        if (!active) return;
+        setError(err.response?.data?.error || 'Failed to send code');
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => { active = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen, userEmail]);
 
@@ -116,12 +131,12 @@ export default function OTPModal({ isOpen, onClose, onSuccess, userEmail }) {
                   <Mail size={13} />
                   {step === 'email' ? 'Enter your email address' : 'Enter the 6-digit code sent to'}
                 </p>
-                {step === 'code' && userEmail && (
-                  <p className="text-vault-text text-xs font-medium mt-1.5 px-3 py-1 rounded-lg bg-white/5 inline-block">{userEmail}</p>
+                {step === 'code' && email && (
+                  <p className="text-vault-text text-xs font-medium mt-1.5 px-3 py-1 rounded-lg bg-white/5 inline-block">{email}</p>
                 )}
               </div>
 
-              {step === 'email' && !userEmail ? (
+              {step === 'email' ? (
                 <div className="w-full space-y-4">
                   <input type="email" value={email}
                     onChange={e => setEmail(e.target.value)}
@@ -138,6 +153,7 @@ export default function OTPModal({ isOpen, onClose, onSuccess, userEmail }) {
                       : 'Send Code'
                     }
                   </button>
+                  {error && <p className="text-vault-accent2 text-sm text-center" role="alert">{error}</p>}
                 </div>
               ) : (
                 <>

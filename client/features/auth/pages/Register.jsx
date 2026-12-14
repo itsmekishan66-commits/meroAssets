@@ -11,13 +11,16 @@ import toast from 'react-hot-toast';
 
 const Required = () => <span className="text-red-500 ml-0.5" aria-hidden="true">*</span>;
 
-export default function Register() {
+export default function Register({ onComplete }) {
   const navigate = useNavigate();
   const [step, setStep] = useState(0);
   const [form, setForm] = useState({ name: '', phone: '', address: '', email: '' });
   const [errors, setErrors] = useState({});
+  const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-  const { otp, inputRefs, focus, reset, handleChange, handleKeyDown, handlePaste } = useOtpInput();
+  const { otp, inputRefs, focus, reset, handleChange, handleKeyDown, handlePaste } = useOtpInput({
+    onChange: () => setError(''),
+  });
 
   useEffect(() => {
     if (isSessionValid()) navigate('/dashboard');
@@ -25,6 +28,7 @@ export default function Register() {
 
   const setField = (key) => (e) => {
     const value = e.target.value;
+    setError('');
     setForm(f => ({ ...f, [key]: value }));
     setErrors(prev => {
       if (!prev[key]) return prev;
@@ -44,6 +48,7 @@ export default function Register() {
     }
 
     setLoading(true);
+    setError('');
     try {
       await authAPI.register(form);
       setStep(1);
@@ -52,7 +57,26 @@ export default function Register() {
     } catch (err) {
       const fieldErrors = err.response?.data?.errors;
       if (fieldErrors) setErrors(fieldErrors);
-      toast.error(err.response?.data?.error || 'Failed to create account');
+      const message = err.response?.data?.error || 'Failed to create account';
+      setError(message);
+      toast.error(message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleResend = async () => {
+    setLoading(true);
+    setError('');
+    try {
+      await authAPI.start(form.email);
+      reset();
+      toast.success('A new code was sent to your email');
+      setTimeout(() => focus(0), 200);
+    } catch (err) {
+      const message = err.response?.data?.error || 'Failed to send code';
+      setError(message);
+      toast.error(message);
     } finally {
       setLoading(false);
     }
@@ -65,10 +89,17 @@ export default function Register() {
     try {
       const res = await authAPI.verify(form.email, code);
       saveSession(res.data.sessionToken);
+      const isAdmin = Boolean(res.data.isAdmin);
+      const nextPath = isAdmin ? '/admin' : '/dashboard';
       toast.success('Verified!');
-      setTimeout(() => { navigate('/dashboard'); }, 800);
+      setTimeout(() => {
+        onComplete?.(form.email, isAdmin);
+        navigate(nextPath);
+      }, 800);
     } catch (err) {
-      toast.error(err.response?.data?.error || 'Invalid code');
+      const message = err.response?.data?.error || 'Invalid code';
+      setError(message);
+      toast.error(message);
       reset(true);
     } finally {
       setLoading(false);
@@ -143,6 +174,8 @@ export default function Register() {
               />
             </div>
 
+            {error && <p className="text-sm text-red-500 text-center" role="alert">{error}</p>}
+
             <p className="text-xs text-vault-muted"><span className="text-red-500">*</span> Required field</p>
 
             <button onClick={handleRegister} disabled={loading}
@@ -186,15 +219,22 @@ export default function Register() {
               ))}
             </div>
 
+            {error && <p className="text-sm text-red-500 text-center" role="alert">{error}</p>}
+
             <button onClick={handleVerify} disabled={loading || otp.join('').length < 6}
               className="btn-glow w-full py-3.5 rounded-xl text-white font-semibold flex items-center justify-center gap-2 relative z-10 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {loading ? <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" /> : <>Verify & Enter <ShieldCheck size={18}/></>}
             </button>
 
-            <button onClick={() => { setStep(0); reset(); }} className="w-full text-sm text-vault-muted hover:text-vault-text transition-colors">
-              ← Edit details
-            </button>
+            <div className="flex items-center justify-between gap-3">
+              <button onClick={() => { setStep(0); setError(''); reset(); }} className="text-sm text-vault-muted hover:text-vault-text transition-colors">
+                ← Edit details
+              </button>
+              <button onClick={handleResend} disabled={loading} className="text-sm text-vault-muted hover:text-vault-text transition-colors disabled:opacity-50">
+                Resend code
+              </button>
+            </div>
           </motion.div>
         )}
       </AnimatePresence>

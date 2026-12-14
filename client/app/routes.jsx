@@ -9,14 +9,16 @@ export default function AppRoutes({ authenticated, email, isAdmin, onSetupComple
   return (
     <Routes>
       <Route path="/setup" element={<Setup onComplete={onSetupComplete} />} />
-      <Route path="/register" element={<Register />} />
+      <Route path="/register" element={<Register onComplete={onSetupComplete} />} />
       <Route
         path="/dashboard/:tab?"
         element={authenticated ? <Dashboard userEmail={email} isAdmin={isAdmin} /> : <Navigate to="/setup" />}
       />
       <Route
         path="/admin/:tab?"
-        element={authenticated ? <AdminPanel userEmail={email} /> : <Navigate to="/setup" />}
+        element={authenticated && isAdmin
+          ? <AdminPanel userEmail={email} />
+          : <Navigate to={authenticated ? '/dashboard' : '/setup'} />}
       />
       <Route path="/" element={<Navigate to="/setup" />} />
       <Route path="*" element={<Navigate to="/setup" />} />

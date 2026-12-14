@@ -42,16 +42,42 @@ const registerUser = async ({ name, phone, address, email }) => {
     throw new AppError('An account with this email already exists. Please sign in.', 409);
   }
 
-  const user = await User.create({
-    name: String(name).trim(),
-    phone: String(phone).trim(),
-    address: String(address || '').trim(),
-    email: normalized,
-    encryptionKey: makeEncryptionKey(),
-  });
+  let user;
+  try {
+    user = await User.create({
+      name: String(name).trim(),
+      phone: String(phone).trim(),
+      address: String(address || '').trim(),
+      email: normalized,
+      encryptionKey: makeEncryptionKey(),
+    });
+  } catch (err) {
+    // A concurrent request can win the unique-email race after the check above.
+    if (err.code === 11000) {
+      throw new AppError('An account with this email already exists. Please sign in.', 409);
+    }
+    throw err;
+  }
+
+  try {
+    await issueEmailCode(user);
+  } catch (err) {
+    // Delivery is part of registration: without a code the account cannot be
+    // verified, and leaving it behind would block a retry with "already exists".
+    await User.deleteOne({ _id: user._id }).catch((cleanupErr) => {
+      console.error('Failed to remove unverified account:', cleanupErr.message);
+    });
+    if (err instanceof AppError && err.statusCode === 503) {
+      throw new AppError(
+        'Verification email could not be sent, so the account was not created. Please try again in a moment.',
+        503,
+      );
+    }
+    throw err;
+  }
 
   activity.logActivity(normalized, 'auth.register', { email: normalized });
-  return issueEmailCode(user);
+  return user;
 };
 
 // Sign in / recover an existing account. Never auto-registers; new users
@@ -60,6 +86,9 @@ const startAuth = async (email) => {
   const user = await getUserByEmail(email);
   if (!user) {
     throw new AppError('No account found for this email. Please register first.', 404);
+  }
+  if (user.disabled) {
+    throw new AppError('This account has been disabled. Contact the administrator.', 403);
   }
 
   activity.logActivity(user.email, 'auth.code_requested', { email: user.email });
@@ -70,6 +99,9 @@ const startAuth = async (email) => {
 const verifyEmailCode = async (email, code) => {
   const user = await getUserByEmail(email);
   if (!user) throw new AppError('User not found', 401);
+  if (user.disabled) {
+    throw new AppError('This account has been disabled. Contact the administrator.', 403);
+  }
 
   if (user.emailCodeExpiry && Date.now() > new Date(user.emailCodeExpiry).getTime()) {
     throw new AppError('Code expired. Request a new one.', 401);

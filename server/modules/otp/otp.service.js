@@ -38,8 +38,8 @@ const sendWithResend = async (message) => {
     signal: AbortSignal.timeout(10000),
   });
   if (!response.ok) {
-    await response.body?.cancel();
-    throw new Error(`Resend returned HTTP ${response.status}`);
+    const detail = await response.text().catch(() => '');
+    throw new Error(`Resend returned HTTP ${response.status}${detail ? `: ${detail.slice(0, 300)}` : ''}`);
   }
   const result = await response.json();
   if (!result.id) throw new Error('Resend did not return a message ID');
@@ -65,7 +65,8 @@ const sendEmailCode = async (email, code) => {
     }
     console.log(`Verification code ${code} for ${email}`);
   } catch (err) {
-    console.error('Verification email delivery failed:', err.code || err.message);
+    const provider = config.resend.apiKey ? 'Resend' : config.smtp.host ? 'SMTP' : 'none';
+    console.error(`Verification email delivery failed (${provider}):`, err.code || err.message);
     throw new AppError('Email delivery is unavailable. Request a new code from the sign-in page in a moment.', 503);
   }
 };

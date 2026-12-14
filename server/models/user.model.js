@@ -9,6 +9,7 @@ const userSchema = new mongoose.Schema({
   emailCode: { type: String },
   emailCodeExpiry: { type: Date },
   emailCodeAttempts: { type: Number, default: 0 },
+  disabled: { type: Boolean, default: false },
   createdAt: { type: Date, default: Date.now },
 });
 

@@ -12,8 +12,11 @@ export default function Setup({ onComplete }) {
   const navigate = useNavigate();
   const [step, setStep] = useState(0);
   const [email, setEmail] = useState('');
+  const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-  const { otp, inputRefs, focus, reset, handleChange, handleKeyDown, handlePaste } = useOtpInput();
+  const { otp, inputRefs, focus, reset, handleChange, handleKeyDown, handlePaste } = useOtpInput({
+    onChange: () => setError(''),
+  });
 
   useEffect(() => {
     if (isSessionValid()) {
@@ -26,13 +29,17 @@ export default function Setup({ onComplete }) {
       return toast.error('Enter a valid email address');
     }
     setLoading(true);
+    setError('');
     try {
       await authAPI.start(email);
+      reset();
       setStep(1);
       toast.success('Code sent to your email');
       setTimeout(() => focus(0), 200);
     } catch (err) {
-      toast.error(err.response?.data?.error || 'Failed to send code');
+      const message = err.response?.data?.error || 'Failed to send code';
+      setError(message);
+      toast.error(message);
     } finally {
       setLoading(false);
     }
@@ -50,7 +57,9 @@ export default function Setup({ onComplete }) {
       const nextPath = res.data.isAdmin ? '/admin' : '/dashboard';
       setTimeout(() => { onComplete(email, res.data.isAdmin); navigate(nextPath); }, 800);
     } catch (err) {
-      toast.error(err.response?.data?.error || 'Invalid code');
+      const message = err.response?.data?.error || 'Invalid code';
+      setError(message);
+      toast.error(message);
       reset(true);
     } finally {
       setLoading(false);
@@ -75,13 +84,15 @@ export default function Setup({ onComplete }) {
                 <Mail size={14}/> Email Address
               </label>
               <input type="email" value={email}
-                onChange={e => setEmail(e.target.value)}
+                onChange={e => { setEmail(e.target.value); setError(''); }}
                 placeholder="you@example.com"
                 className="vault-input w-full px-4 py-3 rounded-xl text-sm"
                 onKeyDown={e => e.key === 'Enter' && handleSendCode()}
                 autoFocus
               />
             </div>
+
+            {error && <p className="text-sm text-red-500 text-center" role="alert">{error}</p>}
 
             <button onClick={handleSendCode} disabled={loading || !email}
               className="btn-glow w-full py-3.5 rounded-xl text-white font-semibold flex items-center justify-center gap-2 relative z-10 disabled:opacity-50 disabled:cursor-not-allowed"
@@ -124,15 +135,22 @@ export default function Setup({ onComplete }) {
               ))}
             </div>
 
+            {error && <p className="text-sm text-red-500 text-center" role="alert">{error}</p>}
+
             <button onClick={handleVerify} disabled={loading || otp.join('').length < 6}
               className="btn-glow w-full py-3.5 rounded-xl text-white font-semibold flex items-center justify-center gap-2 relative z-10 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {loading ? <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" /> : <>Verify <ShieldCheck size={18}/></>}
             </button>
 
-            <button onClick={() => { setStep(0); reset(); }} className="w-full text-sm text-vault-muted hover:text-vault-text transition-colors">
-              ← Use a different email
-            </button>
+            <div className="flex items-center justify-between gap-3">
+              <button onClick={() => { setStep(0); setError(''); reset(); }} className="text-sm text-vault-muted hover:text-vault-text transition-colors">
+                ← Use a different email
+              </button>
+              <button onClick={handleSendCode} disabled={loading} className="text-sm text-vault-muted hover:text-vault-text transition-colors disabled:opacity-50">
+                Resend code
+              </button>
+            </div>
           </motion.div>
         )}
       </AnimatePresence>

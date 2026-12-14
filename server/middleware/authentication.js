@@ -14,6 +14,7 @@ async function authenticate(req, res, next) {
 
     const user = await User.findOne({ email: decoded.email });
     if (!user) return res.status(401).json({ error: 'User not found' });
+    if (user.disabled) return res.status(403).json({ error: 'Account disabled' });
 
     req.userEmail = user.email;
     req.encryptionKey = user.encryptionKey;
