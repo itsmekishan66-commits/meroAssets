@@ -47,6 +47,7 @@ module.exports = {
   adminEmails,
   isAdminEmail: (email) =>
     Boolean(email) && adminEmails.includes(String(email).trim().toLowerCase()),
+  /* Nodemailer delivery is disabled.
   smtp: {
     host: process.env.SMTP_HOST,
     port: Number(process.env.SMTP_PORT) || 587,
@@ -55,4 +56,5 @@ module.exports = {
     pass: process.env.SMTP_PASS,
     from: process.env.SMTP_FROM || process.env.SMTP_USER,
   },
+  */
 };

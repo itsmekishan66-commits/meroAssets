@@ -30,7 +30,7 @@ A modern, multi-user password manager with **AES-256 encryption** (per-user keys
 | Backend  | Node.js, Express 4                  |
 | Database | MongoDB (via Mongoose)              |
 | Crypto   | AES-256 via CryptoJS (per-user keys)|
-| Auth     | Email codes via Resend or SMTP      |
+| Auth     | Email codes via Resend              |
 
 ---
 
@@ -56,9 +56,7 @@ MONGODB_URI=mongodb://localhost:27017/meroAssets
 PORT=5000
 ```
 
-On Render, set `RESEND_API_KEY` and `RESEND_FROM` in the backend service's **Environment** settings. Use a sender on a domain you verified in Resend, such as `MeroAssets <login@your-domain.com>`. A configured API key selects HTTPS delivery. Render Free blocks the usual SMTP ports. [Resend setup](https://resend.com/docs/send-with-nodejs) · [Render email networking](https://render.com/articles/can-i-send-email-over-smtp-from-render)
-
-For SMTP deployments, set the `SMTP_*` variables in `server/.env.example` through your environment. Local development prints codes to the server console when no email provider is configured.
+Verification emails are sent through Resend over HTTPS. Set `RESEND_API_KEY` and `RESEND_FROM` in `server/.env` for local development or in the Render backend service's **Environment** settings for deployment. Use a sender on a domain you verified in Resend, such as `MeroAssets <login@your-domain.com>`. [Resend setup](https://resend.com/docs/send-with-nodejs)
 
 ### 3. Start the App
 

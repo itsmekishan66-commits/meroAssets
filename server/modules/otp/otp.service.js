@@ -1,10 +1,11 @@
 const crypto = require('crypto');
-const nodemailer = require('nodemailer');
 const config = require('../../config/env');
 const { AppError } = require('../../shared/errors');
 
 const generateEmailCode = () => crypto.randomInt(100000, 999999).toString();
 
+/* Nodemailer delivery is disabled.
+const nodemailer = require('nodemailer');
 let transporter = null;
 const getTransporter = () => {
   if (transporter) return transporter;
@@ -25,8 +26,10 @@ const getTransporter = () => {
   }
   return transporter;
 };
+*/
 
 const sendWithResend = async (message) => {
+  if (!config.resend.apiKey) throw new Error('RESEND_API_KEY is missing');
   if (!config.resend.from) throw new Error('RESEND_FROM is missing');
   const response = await fetch('https://api.resend.com/emails', {
     method: 'POST',
@@ -54,21 +57,18 @@ const sendEmailCode = async (email, code) => {
   };
 
   try {
-    if (config.resend.apiKey) return await sendWithResend(message);
+    /*
     const transport = getTransporter();
     if (transport) {
       await transport.sendMail({ ...message, from: config.smtp.from });
       return;
     }
-    if (process.env.NODE_ENV === 'production' || config.onRender) {
-      throw new Error('Email provider is missing');
-    }
-    console.log(`Verification code ${code} for ${email}`);
+    */
+    await sendWithResend(message);
   } catch (err) {
-    const provider = config.resend.apiKey ? 'Resend' : config.smtp.host ? 'SMTP' : 'none';
-    console.error(`Verification email delivery failed (${provider}):`, err.code || err.message);
+    console.error('Verification email delivery failed (Resend):', err.message);
     throw new AppError('Email delivery is unavailable. Request a new code from the sign-in page in a moment.', 503);
   }
 };
 
-module.exports = { generateEmailCode, getTransporter, sendEmailCode };
+module.exports = { generateEmailCode, sendEmailCode };
