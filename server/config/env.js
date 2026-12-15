@@ -40,6 +40,7 @@ module.exports = {
   sessionSecret,
   allowedOrigins,
   onRender: process.env.RENDER === 'true',
+  // This is the code for Resend.
   resend: {
     apiKey: process.env.RESEND_API_KEY,
     from: process.env.RESEND_FROM,
@@ -47,7 +48,8 @@ module.exports = {
   adminEmails,
   isAdminEmail: (email) =>
     Boolean(email) && adminEmails.includes(String(email).trim().toLowerCase()),
-  /* Nodemailer delivery is disabled.
+  // This is the code for Nodemailer (commented out because Render free tier blocks port 587).
+  /*
   smtp: {
     host: process.env.SMTP_HOST,
     port: Number(process.env.SMTP_PORT) || 587,

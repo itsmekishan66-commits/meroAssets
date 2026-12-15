@@ -155,7 +155,8 @@ const getSettings = () => ({
   otpTtlMs: OTP_TTL_MS,
   maxOtpAttempts: MAX_OTP_ATTEMPTS,
   adminEmails: [...env.adminEmails],
-  smtpConfigured: false,
+  // This is the code for Nodemailer (commented out; SMTP is disabled in favor of Resend).
+  // smtpConfigured: false,
   emailProvider: env.resend.apiKey
     ? (env.resend.from ? 'Resend' : 'Resend (sender missing)')
     : null,

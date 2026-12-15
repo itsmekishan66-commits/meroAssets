@@ -4,7 +4,8 @@ const { AppError } = require('../../shared/errors');
 
 const generateEmailCode = () => crypto.randomInt(100000, 999999).toString();
 
-/* Nodemailer delivery is disabled.
+// This is the code for Nodemailer (commented out because Render free tier blocks port 587).
+/*
 const nodemailer = require('nodemailer');
 let transporter = null;
 const getTransporter = () => {
@@ -28,6 +29,7 @@ const getTransporter = () => {
 };
 */
 
+// This is the code for Resend.
 const sendWithResend = async (message) => {
   if (!config.resend.apiKey) throw new Error('RESEND_API_KEY is missing');
   if (!config.resend.from) throw new Error('RESEND_FROM is missing');
@@ -57,6 +59,7 @@ const sendEmailCode = async (email, code) => {
   };
 
   try {
+    // This is the code for Nodemailer (commented out).
     /*
     const transport = getTransporter();
     if (transport) {
@@ -64,6 +67,7 @@ const sendEmailCode = async (email, code) => {
       return;
     }
     */
+    // This is the code for Resend.
     await sendWithResend(message);
   } catch (err) {
     console.error('Verification email delivery failed (Resend):', err.message);

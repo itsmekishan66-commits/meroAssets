@@ -33,8 +33,8 @@ export default function SettingsPanel({ settings }) {
           <span className="font-mono text-vault-text">{settings.maxOtpAttempts}</span> — wrong codes at or above this lock the code and demand a fresh one.
         </SettingRow>
         <SettingRow icon={Server} label="Verification email">
-          {settings.emailProvider || (settings.smtpConfigured ? 'SMTP' : 'No provider configured')}
-        </SettingRow>
+          {/* This is the code for Nodemailer (commented out; SMTP fallback is disabled in favor of Resend). */}
+          {settings.emailProvider || (settings.smtpConfigured ? 'SMTP' : 'No provider configured')}        </SettingRow>
       </div>
 
       <div className="glass-card rounded-xl p-4">
